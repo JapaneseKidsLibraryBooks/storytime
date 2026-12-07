@@ -1,0 +1,36 @@
+name: サイトを更新
+
+on:
+  schedule:
+    - cron: "17 15 * * 1"   # 毎週月曜 7:17（太平洋標準時）。夏時間の間は 8:17 になります
+  workflow_dispatch:         # Actions 画面の「Run workflow」ボタンで今すぐ実行
+  push:
+    branches: [main]         # ファイルを更新したときも実行
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 build.py
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
