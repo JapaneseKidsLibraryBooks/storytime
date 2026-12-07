@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ストーリータイムさがし ワシントン州</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one narrow column. Filters on top, then a list where each row leads with its next date. */
+:root {
+  --bg: #f1f5f3;
+  --surface: #ffffff;
+  --ink: #17282b;
+  --muted: #5a6b6d;
+  --line: #d5dfdb;
+  --accent: #1c6b5a;
+  --accent-soft: #e0efe9;
+  --date-bg: #fbe7a8;
+  --date-ink: #4a3600;
+  --font-display: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+  --font-body: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111a1b;
+    --surface: #1a2627;
+    --ink: #e8efec;
+    --muted: #9db0ad;
+    --line: #2f4041;
+    --accent: #7fd0b8;
+    --accent-soft: #20393a;
+    --date-bg: #5a4a14;
+    --date-ink: #fdeeb9;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111a1b;
+  --surface: #1a2627;
+  --ink: #e8efec;
+  --muted: #9db0ad;
+  --line: #2f4041;
+  --accent: #7fd0b8;
+  --accent-soft: #20393a;
+  --date-bg: #5a4a14;
+  --date-ink: #fdeeb9;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.7;
+}
+.wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 16px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+header { display: flex; flex-direction: column; gap: 6px; }
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.75rem;
+  line-height: 1.3;
+  margin: 0;
+  text-wrap: balance;
+}
+.lead { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+.ui-lang {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.ui-lang button {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  padding: 5px 14px;
+  cursor: pointer;
+}
+.ui-lang button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--surface);
+  font-weight: 700;
+}
+
+.filters {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+select {
+  width: 100%;
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+select:focus-visible, a:focus-visible, button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.count { margin: 0; font-weight: 700; }
+button.reset {
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--accent);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+ul.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.item {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 16px;
+}
+.next {
+  align-self: start;
+  background: var(--date-bg);
+  color: var(--date-ink);
+  border-radius: 10px;
+  padding: 10px 6px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.next.none { background: var(--accent-soft); color: var(--muted); }
+.next .k { font-size: 0.72rem; font-weight: 700; }
+.next .d { font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.next .w { font-size: 0.85rem; font-weight: 500; }
+.next.none .d { font-size: 0.95rem; }
+.body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  line-height: 1.4;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.sub { display: block; font-family: var(--font-body); font-weight: 400; font-size: 0.82rem; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font-size: 0.78rem;
+  font-weight: 500;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+dl { margin: 0; display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 2px 10px; font-size: 0.92rem; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.src { font-size: 0.82rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+a { color: var(--accent); }
+.empty {
+  background: var(--surface);
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--muted);
+}
+footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; }
+footer p { margin: 0 0 6px; }
+@media (max-width: 620px) {
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 440px) {
+  .item { grid-template-columns: minmax(0, 1fr); }
+  .next { flex-direction: row; justify-content: center; align-items: baseline; gap: 8px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top">
+      <h1 data-i18n="title">ストーリータイムさがし</h1>
+      <div class="ui-lang" role="group" aria-label="表示言語 / Display language">
+        <button type="button" id="ui-ja" aria-pressed="true">日本語</button>
+        <button type="button" id="ui-en" aria-pressed="false">English</button>
+      </div>
+    </div>
+    <p class="lead" data-i18n="lead"></p>
+  </header>
+
+  <form class="filters" id="filters">
+    <div class="field">
+      <label for="f-state" data-i18n="fState">州</label>
+      <select id="f-state"></select>
+    </div>
+    <div class="field">
+      <label for="f-lang" data-i18n="fLang">おはなしの言語</label>
+      <select id="f-lang"></select>
+    </div>
+    <div class="field">
+      <label for="f-county" data-i18n="fCounty">郡</label>
+      <select id="f-county"></select>
+    </div>
+    <div class="field">
+      <label for="f-time" data-i18n="fTime">時間帯</label>
+      <select id="f-time"></select>
+    </div>
+  </form>
+
+  <div class="bar">
+    <p class="count" id="count" aria-live="polite"></p>
+    <button type="button" class="reset" id="reset" data-i18n="reset">条件をリセット</button>
+  </div>
+
+  <ul class="list" id="list"></ul>
+
+  <footer>
+    <p data-i18n="foot1"></p>
+    <p data-i18n="foot2"></p>
+  </footer>
+</div>
+
+<script>
+// ---- 画面の文言（表示言語） ----
+var I18N = {
+  ja: {
+    docTitle: "ストーリータイムさがし ワシントン州",
+    title: "ストーリータイムさがし",
+    lead: "図書館などで開かれている読み聞かせの会を、州・言語・郡・時間帯でさがせます。いまはワシントン州の日本語の会を掲載しています（試作版）。",
+    fState: "州", fLang: "おはなしの言語", fCounty: "郡", fTime: "時間帯",
+    all: "すべて",
+    am: "午前", pm: "午後", eve: "夕方以降",
+    amLong: "午前（12時まで）", pmLong: "午後（12〜17時）", eveLong: "夕方以降（17時〜）",
+    reset: "条件をリセット",
+    count: function (n) { return n + "件"; },
+    empty: "この条件に合う会は、まだ登録されていません。条件を変えてお試しください。",
+    next: "次回", unknown: "未確認",
+    kTime: "時間", kDates: "開催日", kLast: "前回", kPlace: "場所", kAddr: "住所", kAge: "対象", kReg: "申込", kNote: "メモ",
+    source: "参照元: ", checked: "最終確認 ",
+    foot1: "日程は変更・休止されることがあります。お出かけ前に、各項目の「参照元」で最新情報をご確認ください。",
+    foot2: "掲載情報は各図書館・主催者の公開ページをもとにしています。情報提供フォームは準備中です。"
+  },
+  en: {
+    docTitle: "Storytime Finder Washington",
+    title: "Storytime Finder",
+    lead: "Find storytimes at libraries and other venues by state, language, county and time of day. This prototype lists Japanese-language storytimes in Washington State.",
+    fState: "State", fLang: "Storytime language", fCounty: "County", fTime: "Time of day",
+    all: "All",
+    am: "Morning", pm: "Afternoon", eve: "Evening",
+    amLong: "Morning (before 12 pm)", pmLong: "Afternoon (12–5 pm)", eveLong: "Evening (5 pm on)",
+    reset: "Reset filters",
+    count: function (n) { return n + (n === 1 ? " result" : " results"); },
+    empty: "No storytimes match these filters yet. Try changing them.",
+    next: "Next", unknown: "Not confirmed",
+    kTime: "Time", kDates: "Dates", kLast: "Last held", kPlace: "Place", kAddr: "Address", kAge: "Ages", kReg: "Sign-up", kNote: "Notes",
+    source: "Source: ", checked: "Last checked ",
+    foot1: "Schedules can change or pause. Check the source link on each listing before you go.",
+    foot2: "Listings are based on public pages from each library or organizer. A form for suggesting listings is coming."
+  }
+};
+var WD = { ja: ["日", "月", "火", "水", "木", "金", "土"], en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] };
+var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// ---- 名前の対応表（新しい州・郡が増えたらここに日英名を足す。無い場合はシートの値がそのまま出る） ----
+var STATES = { WA: { ja: "ワシントン州", en: "Washington" } };
+var LANGS = {
+  ja: { ja: "日本語", en: "Japanese" },
+  en: { ja: "英語", en: "English" },
+  es: { ja: "スペイン語", en: "Spanish" },
+  zh: { ja: "中国語", en: "Chinese" },
+  ko: { ja: "韓国語", en: "Korean" }
+};
+var COUNTIES = {
+  King: { ja: "キング郡", en: "King County" },
+  Snohomish: { ja: "スノホミッシュ郡", en: "Snohomish County" },
+  Thurston: { ja: "サーストン郡", en: "Thurston County" },
+  Pierce: { ja: "ピアース郡", en: "Pierce County" },
+  Clark: { ja: "クラーク郡", en: "Clark County" },
+  Spokane: { ja: "スポケーン郡", en: "Spokane County" },
+  Kitsap: { ja: "キトサップ郡", en: "Kitsap County" },
+  Whatcom: { ja: "ワットコム郡", en: "Whatcom County" }
+};
+
+// ---- データ（Google Sheets「掲載データ」タブから build.py（GitHub Actions） が自動で書き込む） ----
+var EVENTS = /*EVENTS_JSON*/[];
+
+// ---- 表示 ----
+var ui = "ja";
+try {
+  var saved = localStorage.getItem("storytime-ui-lang");
+  if (saved === "ja" || saved === "en") ui = saved;
+} catch (e) {}
+
+var $ = function (id) { return document.getElementById(id); };
+var fState = $("f-state"), fLang = $("f-lang"), fCounty = $("f-county"), fTime = $("f-time");
+function T(k) { return I18N[ui][k]; }
+function L(obj) { return obj[ui] || obj.ja; }
+function other() { return ui === "ja" ? "en" : "ja"; }
+
+function todayStr() {
+  var d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function parseDate(s) {
+  var p = s.split("-");
+  return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+}
+function fmtShort(s) {
+  var d = parseDate(s);
+  return ui === "ja" ? (d.getMonth() + 1) + "/" + d.getDate() : MON[d.getMonth()] + " " + d.getDate();
+}
+function fmtWeekday(s) {
+  var w = WD[ui][parseDate(s).getDay()];
+  return ui === "ja" ? w + "曜" : w;
+}
+function fmtLong(s, withYear) {
+  var d = parseDate(s), w = WD[ui][d.getDay()];
+  if (ui === "ja") {
+    return (withYear ? d.getFullYear() + "年" : "") + (d.getMonth() + 1) + "月" + d.getDate() + "日（" + w + "）";
+  }
+  return w + ", " + MON[d.getMonth()] + " " + d.getDate() + (withYear ? ", " + d.getFullYear() : "");
+}
+function fmtTime(hm) {
+  if (ui === "ja") return hm;
+  var p = hm.split(":"), h = Number(p[0]);
+  return ((h + 11) % 12 + 1) + ":" + p[1] + (h < 12 ? " am" : " pm");
+}
+function upcomingDates(ev) {
+  var t = todayStr();
+  return ev.dates.filter(function (x) { return x >= t; }).sort();
+}
+function slot(start) {
+  var h = Number(start.split(":")[0]);
+  return h < 12 ? "am" : (h < 17 ? "pm" : "eve");
+}
+function uniq(arr) {
+  return arr.filter(function (v, i) { return arr.indexOf(v) === i; });
+}
+function setOptions(sel, pairs, keep) {
+  sel.textContent = "";
+  pairs.forEach(function (p) {
+    var o = document.createElement("option");
+    o.value = p[0]; o.textContent = p[1];
+    sel.appendChild(o);
+  });
+  if (keep != null && pairs.some(function (p) { return p[0] === keep; })) sel.value = keep;
+}
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+// 選択肢を現在の表示言語で作り直す（選択中の値は保つ）
+function buildFilters(first) {
+  var states = uniq(EVENTS.map(function (e) { return e.state; }));
+  setOptions(fState, states.map(function (s) { return [s, STATES[s] ? L(STATES[s]) : s]; }), first ? "WA" : fState.value);
+  var langs = uniq([].concat.apply([], EVENTS.map(function (e) { return e.langs; })));
+  setOptions(fLang, [["", T("all")]].concat(langs.map(function (l) { return [l, LANGS[l] ? L(LANGS[l]) : l]; })), first ? "ja" : fLang.value);
+  buildCounties();
+  setOptions(fTime, [["", T("all")], ["am", T("amLong")], ["pm", T("pmLong")], ["eve", T("eveLong")]], first ? "" : fTime.value);
+}
+function buildCounties() {
+  var counties = uniq(EVENTS.filter(function (e) { return e.state === fState.value; })
+    .map(function (e) { return e.county; })).sort();
+  setOptions(fCounty, [["", T("all")]].concat(counties.map(function (c) { return [c, COUNTIES[c] ? L(COUNTIES[c]) : c]; })), fCounty.value);
+}
+
+function applyStatic() {
+  document.documentElement.lang = ui;
+  document.title = T("docTitle");
+  var nodes = document.querySelectorAll("[data-i18n]");
+  for (var i = 0; i < nodes.length; i++) nodes[i].textContent = T(nodes[i].getAttribute("data-i18n"));
+  $("ui-ja").setAttribute("aria-pressed", ui === "ja" ? "true" : "false");
+  $("ui-en").setAttribute("aria-pressed", ui === "en" ? "true" : "false");
+}
+
+function render() {
+  var rows = EVENTS.filter(function (e) {
+    return e.state === fState.value
+      && (!fLang.value || e.langs.indexOf(fLang.value) !== -1)
+      && (!fCounty.value || e.county === fCounty.value)
+      && (!fTime.value || slot(e.start) === fTime.value);
+  }).map(function (e) {
+    var up = upcomingDates(e);
+    return { ev: e, up: up, next: up.length ? up[0] : null };
+  });
+  rows.sort(function (a, b) {
+    if (a.next && b.next) return a.next < b.next ? -1 : (a.next > b.next ? 1 : 0);
+    return a.next ? -1 : (b.next ? 1 : 0);
+  });
+
+  $("count").textContent = T("count")(rows.length);
+  var list = $("list");
+  list.textContent = "";
+  if (!rows.length) {
+    list.appendChild(el("li", "empty", T("empty")));
+    return;
+  }
+  rows.forEach(function (r) {
+    var e = r.ev;
+    var li = el("li", "item");
+
+    var nx = el("div", "next" + (r.next ? "" : " none"));
+    nx.appendChild(el("span", "k", T("next")));
+    if (r.next) {
+      nx.appendChild(el("span", "d", fmtShort(r.next)));
+      nx.appendChild(el("span", "w", fmtWeekday(r.next)));
+    } else {
+      nx.appendChild(el("span", "d", T("unknown")));
+    }
+    li.appendChild(nx);
+
+    var body = el("div", "body");
+    var h = el("h2", null, L(e.title));
+    var sub = el("span", "sub", e.title[other()]);
+    sub.lang = other();
+    h.appendChild(sub);
+    body.appendChild(h);
+
+    var chips = el("div", "chips");
+    e.langs.forEach(function (l) { chips.appendChild(el("span", "chip", LANGS[l] ? L(LANGS[l]) : l)); });
+    chips.appendChild(el("span", "chip", COUNTIES[e.county] ? L(COUNTIES[e.county]) : e.county));
+    chips.appendChild(el("span", "chip", T(slot(e.start))));
+    body.appendChild(chips);
+
+    var dl = el("dl");
+    function row(k, v) { dl.appendChild(el("dt", null, k)); dl.appendChild(el("dd", null, v)); }
+    row(T("kTime"), fmtTime(e.start) + (ui === "ja" ? "〜" : " – ") + fmtTime(e.end));
+    if (r.up.length) {
+      var thisYear = new Date().getFullYear();
+      row(T("kDates"), r.up.map(function (d) {
+        return fmtLong(d, parseDate(d).getFullYear() !== thisYear);
+      }).join(ui === "ja" ? "、" : "; "));
+    } else if (e.dates.length) {
+      row(T("kLast"), fmtLong(e.dates.slice().sort().pop(), true));
+    }
+    row(T("kPlace"), L(e.venue) + (ui === "ja" ? "（" + L(e.city) + "）" : ", " + L(e.city)));
+    row(T("kAddr"), e.address);
+    row(T("kAge"), L(e.age));
+    row(T("kReg"), L(e.reg));
+    if (e.note) row(T("kNote"), L(e.note));
+    body.appendChild(dl);
+
+    var src = el("div", "src");
+    var a = el("a", null, T("source") + L(e.sourceName));
+    a.href = e.source; a.target = "_blank"; a.rel = "noopener";
+    src.appendChild(a);
+    src.appendChild(el("span", null, T("checked") + e.checked));
+    body.appendChild(src);
+
+    li.appendChild(body);
+    list.appendChild(li);
+  });
+}
+
+function setUi(lang) {
+  ui = lang;
+  try { localStorage.setItem("storytime-ui-lang", lang); } catch (e) {}
+  applyStatic();
+  buildFilters(false);
+  render();
+}
+
+fState.addEventListener("change", function () { buildCounties(); render(); });
+[fLang, fCounty, fTime].forEach(function (s) { s.addEventListener("change", render); });
+$("filters").addEventListener("submit", function (ev) { ev.preventDefault(); });
+$("reset").addEventListener("click", function () {
+  fState.value = "WA"; fLang.value = "ja"; buildCounties(); fCounty.value = ""; fTime.value = "";
+  render();
+});
+$("ui-ja").addEventListener("click", function () { setUi("ja"); });
+$("ui-en").addEventListener("click", function () { setUi("en"); });
+
+applyStatic();
+buildFilters(true);
+render();
+</script>
+</body>
+</html>
